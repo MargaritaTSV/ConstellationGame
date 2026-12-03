@@ -2,13 +2,14 @@
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
 import SkyMap from "./sky-map"
 import { useLang } from "../i18n"
 import { pageShell, cornerBottomRight, pageTitle, titleGap, Loading } from "../chrome"
 
 function ResultContent() {
   const { t, name } = useLang()
+  const [showNames, setShowNames] = useState(false)
   const searchParams = useSearchParams()
   const result = searchParams.get("result") || "lost"
   const reason = t(searchParams.get("reason") || "result.unknown")
@@ -56,7 +57,7 @@ function ResultContent() {
         <div className="mt-6 flex flex-1 flex-col items-center gap-6 md:mt-10 md:gap-8">
           {path.length > 0 ? (
             <div className="flex w-full max-w-[min(72rem,110vh)] items-center justify-center overflow-hidden border border-foreground/20 bg-foreground/5">
-              <SkyMap path={path} target={target} moveOwners={moveOwners} />
+              <SkyMap path={path} target={target} moveOwners={moveOwners} names={showNames} />
             </div>
           ) : (
             <div className="flex min-h-48 w-full max-w-6xl md:min-h-[28rem] items-center justify-center border border-foreground/20 bg-foreground/5">
@@ -64,7 +65,21 @@ function ResultContent() {
             </div>
           )}
 
-          <div className="w-full max-w-6xl">
+          {path.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowNames(!showNames)}
+              aria-pressed={showNames}
+              className={`min-h-10 text-2xl uppercase tracking-[0.08em] transition-all duration-200 hover:scale-110 md:text-3xl ${
+                showNames ? "text-white underline decoration-2 underline-offset-8" : "text-zinc-500 hover:text-zinc-200"
+              }`}
+            >
+              {t("game.mapNames")}
+            </button>
+          )}
+
+          {/* Same width limit as the map: the route text never sticks out past it. */}
+          <div className="w-full max-w-[min(72rem,110vh)] break-words">
             <p className="text-2xl tracking-[0.08em] text-zinc-400 md:text-4xl">
               {path.length > 0 ? path.map(name).join(" → ") : reason}
             </p>

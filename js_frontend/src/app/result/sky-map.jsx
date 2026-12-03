@@ -42,7 +42,7 @@ const center = (name) => centers[name]
 function Label({ x, dec, children }) {
   return (
     <text
-      x={x}
+      x={Math.min(700, Math.max(20, x))}
       y={(90 - dec) * 2 - 8}
       textAnchor="middle"
       fontSize="12"
@@ -76,7 +76,8 @@ export default function SkyMap({ path, target, moveOwners, names }) {
   const line = stops.length > 1 ? route.slice(0, stops.length) : []
   const finish = finishAt && route[route.length - 1]
   const offset = centerOffset(route.map(([ra]) => ra))
-  const place = ([ra, dec]) => ({ x: (360 - ra - offset) * 2, dec })
+  // mapX keeps every point inside the map, so the route cannot leave it sideways.
+  const place = ([ra, dec]) => ({ x: mapX(ra, offset), dec })
 
   return (
     <svg viewBox="0 0 720 360" className="h-auto w-full bg-[#090b17]" overflow="hidden" role="img" aria-label={t("result.map")}>
@@ -94,16 +95,23 @@ export default function SkyMap({ path, target, moveOwners, names }) {
         Object.keys(boundaries).map((id) => {
           // A name under a route dot is moved below it so both stay visible.
           const [ra, dec] = center(id)
+          // About half the label's width, so that a name by a side edge is not cut off.
+          const half = displayName(id).length * 2.8
           return (
-            <text key={id} x={mapX(ra, offset)} y={(90 - dec) * 2 + (visited.has(id) ? 11 : 0)} textAnchor="middle" dominantBaseline="central" fontFamily="Arial, sans-serif" fontSize="10" fill="white" fillOpacity="0.8" stroke="#090b17" strokeWidth="2" paintOrder="stroke">
+            <text key={id} x={Math.min(720 - half, Math.max(half, mapX(ra, offset)))} y={(90 - dec) * 2 + (visited.has(id) || id === target ? 11 : 0)} textAnchor="middle" dominantBaseline="central" fontFamily="Arial, sans-serif" fontSize="10" fill="white" fillOpacity="0.8" stroke="#090b17" strokeWidth="2" paintOrder="stroke">
               {displayName(id)}
             </text>
           )
         })}
-      {line.length > 0 &&
-        SHIFTS.map((shift) => (
-          <polyline key={shift} points={toSvg(line, shift + offset)} fill="none" stroke={GREEN} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        ))}
+      {line.length > 0 && (
+        <polyline
+          points={line.map(place).map(({ x, dec }) => `${x},${(90 - dec) * 2}`).join(" ")}
+          fill="none"
+          stroke={GREEN}
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       {stops.map((stop, i) => (
         <Dot key={i} {...place(stop.at)} color={stop.owner === "model" ? "#6fdcff" : GREEN} />
       ))}

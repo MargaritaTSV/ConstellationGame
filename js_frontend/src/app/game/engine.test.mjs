@@ -48,6 +48,8 @@ assert.equal(new Set(Object.values(englishNames)).size, Object.keys(constellatio
 const ras = [350, 370, 395]
 assert.deepEqual(ras.map((ra) => mapX(ra, centerOffset(ras))), [405, 365, 315])
 assert.equal(mapX(10, centerOffset([10])), 360)
+// A route crossing 0° stays inside the 720-wide map.
+assert.deepEqual([20, -100].map((ra) => mapX(ra, centerOffset([20, -100]))), [240, 480])
 // Extra corners on one side do not pull the label; a U shape gets it inside an arm.
 assert.deepEqual(labelPoint([[[0, 0], [1, 0], [2, 0], [4, 0], [4, 2], [0, 2]]]), [2, 1])
 const [ux] = labelPoint([[[0, 0], [10, 0], [10, 10], [8, 10], [8, 2], [2, 2], [2, 10], [0, 10]]])
