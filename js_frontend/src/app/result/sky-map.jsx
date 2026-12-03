@@ -1,7 +1,7 @@
 // SVG version of services/src/path_builder.py: RA 360→0 left to right, Dec −90→90.
 import boundaries from "./boundaries.json"
 import { useLang } from "../i18n"
-import { centerOffset, mapX } from "./projection"
+import { centerOffset, mapX, labelPoint } from "./projection"
 
 const GREEN = "#29d17d"
 // Enough 360° copies to fill the map at any turn.
@@ -34,17 +34,10 @@ const shapes = Object.entries(boundaries).flatMap(([name, parts]) =>
   })
 )
 
-function center(name) {
-  if (name === "Скульптор") return [10.4, -32.12]
-  let points = boundaries[name].flat()
-  const ras = points.map(([ra]) => ra)
-  if (Math.max(...ras) - Math.min(...ras) > 180) {
-    const right = points.filter(([ra]) => ra < 180)
-    const left = points.filter(([ra]) => ra >= 180)
-    points = right.length >= left.length ? right : left
-  }
-  return [0, 1].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length)
-}
+const centers = Object.fromEntries(
+  Object.keys(boundaries).map((id) => [id, labelPoint(shapes.filter((shape) => shape.name === id).map((shape) => shape.fill))])
+)
+const center = (name) => centers[name]
 
 function Label({ x, dec, children }) {
   return (
@@ -99,9 +92,10 @@ export default function SkyMap({ path, target, moveOwners, names }) {
       ))}
       {names &&
         Object.keys(boundaries).map((id) => {
+          // A name under a route dot is moved below it so both stay visible.
           const [ra, dec] = center(id)
           return (
-            <text key={id} x={mapX(ra, offset)} y={(90 - dec) * 2 + 11} textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="10" fill="white" fillOpacity="0.8" stroke="#090b17" strokeWidth="2" paintOrder="stroke">
+            <text key={id} x={mapX(ra, offset)} y={(90 - dec) * 2 + (visited.has(id) ? 11 : 0)} textAnchor="middle" dominantBaseline="central" fontFamily="Arial, sans-serif" fontSize="10" fill="white" fillOpacity="0.8" stroke="#090b17" strokeWidth="2" paintOrder="stroke">
               {displayName(id)}
             </text>
           )

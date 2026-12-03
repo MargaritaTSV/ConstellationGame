@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { constellations } from "./constellations-data.js"
 import { startGame, playerMove, modelMove, findName } from "./engine.js"
 import { englishNames } from "./english-names.js"
-import { centerOffset, mapX } from "../result/projection.js"
+import { centerOffset, mapX, labelPoint } from "../result/projection.js"
 
 for (let i = 0; i < 2000; i++) {
   let state = startGame(3)
@@ -48,6 +48,10 @@ assert.equal(new Set(Object.values(englishNames)).size, Object.keys(constellatio
 const ras = [350, 370, 395]
 assert.deepEqual(ras.map((ra) => mapX(ra, centerOffset(ras))), [405, 365, 315])
 assert.equal(mapX(10, centerOffset([10])), 360)
+// Extra corners on one side do not pull the label; a U shape gets it inside an arm.
+assert.deepEqual(labelPoint([[[0, 0], [1, 0], [2, 0], [4, 0], [4, 2], [0, 2]]]), [2, 1])
+const [ux] = labelPoint([[[0, 0], [10, 0], [10, 10], [8, 10], [8, 2], [2, 2], [2, 10], [0, 10]]])
+assert.ok(ux < 2 || ux > 8)
 assert.equal(centerOffset([]), 0)
 
 console.log("engine ok")

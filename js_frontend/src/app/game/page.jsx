@@ -180,7 +180,6 @@ function GameContent() {
   const lives = Math.max(1, Math.min(10, parseInt(searchParams.get("lives")) || 3))
   const difficulty = searchParams.get("difficulty") || "medium"
   const inputMethod = searchParams.get("inputMethod") || "type"
-  const map = searchParams.get("map")
   const storageKey = `game:${lives}:${difficulty}:${inputMethod}`
 
   const [input, setInput] = useState("")
@@ -189,6 +188,8 @@ function GameContent() {
   const [endedEarly, setEndedEarly] = useState(false)
   const [autocomplete, setAutocomplete] = useState(null)
   const [checkResult, setCheckResult] = useState(null)
+  const [showMap, setShowMap] = useState(false)
+  const [showNames, setShowNames] = useState(false)
 
   const gameState = useMemo(() => {
     const state = normalizeGameState(game, { initialLives: lives, difficulty, inputMethod })
@@ -341,9 +342,12 @@ function GameContent() {
 
   const isPlaying = gameState.gameStatus === "playing"
   const neighborMoves = (gameState.availableMoves || []).filter((name) => !gameState.usedConstellations.has(name))
-  const showMap = map === "on" || map === "names"
   const showNeighbors = inputMethod === "select"
   const showHints = gameState.difficulty === "easy"
+  const mapButtonClass = (on) =>
+    `min-h-10 text-2xl uppercase tracking-[0.08em] transition-all duration-200 hover:scale-110 md:text-3xl ${
+      on ? "text-white underline decoration-2 underline-offset-8" : "text-zinc-500 hover:text-zinc-200"
+    }`
 
   return (
     <main
@@ -377,11 +381,24 @@ function GameContent() {
       </div>
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 md:gap-6 [@media(max-height:760px)]:md:gap-3 w-full mt-8 md:mt-0">
-        {showMap && (
-          <div className={`w-full shrink-0 border border-foreground/20 opacity-80 xl:-mt-24 ${map === "names" ? "max-w-[36rem]" : "max-w-xs"}`}>
-            <SkyMap path={[gameState.startConstellation]} moveOwners={[]} names={map === "names"} />
+        <div className={`flex w-full flex-col items-center gap-2 ${showMap ? "xl:-mt-24" : ""}`}>
+          {showMap && (
+            <div className={`w-full shrink-0 border border-foreground/20 opacity-80 ${showNames ? "max-w-[36rem]" : "max-w-xs"}`}>
+              <SkyMap path={[gameState.startConstellation]} moveOwners={[]} names={showNames} />
+            </div>
+          )}
+          <div className="flex gap-8">
+            <button type="button" onClick={() => setShowMap(!showMap)} aria-pressed={showMap} className={mapButtonClass(showMap)}>
+              {t("game.map")}
+            </button>
+            {showMap && (
+              <button type="button" onClick={() => setShowNames(!showNames)} aria-pressed={showNames} className={mapButtonClass(showNames)}>
+                {t("game.mapNames")}
+              </button>
+            )}
           </div>
-        )}
+        </div>
+
         <div className="flex w-full max-w-3xl flex-col items-center gap-1 text-center [&>p]:origin-center">
           <p className="text-2xl md:text-5xl tracking-[0.08em] text-white">
             {t("game.current")}
